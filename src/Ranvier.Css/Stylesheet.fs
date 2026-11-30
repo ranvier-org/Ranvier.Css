@@ -167,18 +167,18 @@ module Stylesheet =
 
             let block header declarations children =
                 if List.isEmpty children then
-                    line (
-                        header
-                        + " { "
-                        + Declaration.renderMany declarations
-                        + " }"
-                    )
+                    output.Append(pad).Append(header: string).Append(" { ")
+                    |> ignore
+
+                    Declaration.appendMany output declarations
+                    output.Append (" }\n") |> ignore
                 else
                     line (header + " {")
 
                     if not (List.isEmpty declarations) then
-                        output.Append(pad).Append("  ").Append(Declaration.renderMany declarations).Append('\n')
-                        |> ignore
+                        output.Append(pad).Append("  ") |> ignore
+                        Declaration.appendMany output declarations
+                        output.Append ('\n') |> ignore
 
                     for child in children do
                         write (indent + 1) child

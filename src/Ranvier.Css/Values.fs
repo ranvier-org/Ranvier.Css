@@ -104,41 +104,44 @@ module private NumberText =
 #else
             let raw = number.ToString ("R", CultureInfo.InvariantCulture)
 #endif
-            let negative = raw.StartsWith ("-", StringComparison.Ordinal)
-            let raw = (if negative then raw.Substring (1) else raw).ToLowerInvariant()
-            let parts = raw.Split ('e')
-            let exponent = if parts.Length = 2 then int parts[1] else 0
-            let mantissa = parts[0]
-            let dot = mantissa.IndexOf '.'
-            let original = mantissa.Replace (".", "")
-            let leading = original.Length - original.TrimStart('0').Length
-            let digits = original.TrimStart('0').TrimEnd('0')
+            if number >= 0.0001 && number < 1e15 then
+                raw
+            else
+                let negative = raw.StartsWith ("-", StringComparison.Ordinal)
+                let raw = (if negative then raw.Substring (1) else raw).ToLowerInvariant()
+                let parts = raw.Split ('e')
+                let exponent = if parts.Length = 2 then int parts[1] else 0
+                let mantissa = parts[0]
+                let dot = mantissa.IndexOf '.'
+                let original = mantissa.Replace (".", "")
+                let leading = original.Length - original.TrimStart('0').Length
+                let digits = original.TrimStart('0').TrimEnd('0')
 
-            let point =
-                (if dot < 0 then mantissa.Length else dot)
-                + exponent
-                - leading
+                let point =
+                    (if dot < 0 then mantissa.Length else dot)
+                    + exponent
+                    - leading
 
-            let power = point - 1
+                let power = point - 1
 
-            let result =
-                if power >= -6 && power < 21 then
-                    if point <= 0 then
-                        "0." + String.replicate (-point) "0" + digits
-                    elif point >= digits.Length then
-                        digits
-                        + String.replicate (point - digits.Length) "0"
+                let result =
+                    if power >= -6 && power < 21 then
+                        if point <= 0 then
+                            "0." + String.replicate (-point) "0" + digits
+                        elif point >= digits.Length then
+                            digits
+                            + String.replicate (point - digits.Length) "0"
+                        else
+                            digits.Substring (0, point)
+                            + "."
+                            + digits.Substring (point)
                     else
-                        digits.Substring (0, point)
-                        + "."
-                        + digits.Substring (point)
-                else
-                    string digits[0]
-                    + (if digits.Length = 1 then "" else "." + digits.Substring (1))
-                    + "e"
-                    + string power
+                        string digits[0]
+                        + (if digits.Length = 1 then "" else "." + digits.Substring (1))
+                        + "e"
+                        + string power
 
-            (if negative then "-" else "") + result
+                (if negative then "-" else "") + result
 
 /// <summary>Factories used by generated grammar bindings; unchecked factories require specification validation by their caller.</summary>
 module Generated =
@@ -518,11 +521,57 @@ module Declaration =
         + (if important then " !important" else "")
         + ";"
 
+    let internal append (output: Text.StringBuilder) (Declaration (name, text, important)) =
+        output.Append(name).Append(": ").Append(text)
+        |> ignore
+
+        if important then
+            output.Append (" !important") |> ignore
+
+        output.Append (';') |> ignore
+
+    let internal appendMany (output: Text.StringBuilder) declarations =
+        match declarations with
+        | [] -> ()
+        | first :: rest ->
+            append output first
+
+            for declaration in rest do
+                output.Append (' ') |> ignore
+                append output declaration
+
+    type internal Writer() =
+        let mutable first = ValueNone
+        let mutable output: Text.StringBuilder = null
+
+        member _.Append declaration =
+            match first with
+            | ValueNone -> first <- ValueSome declaration
+            | ValueSome head ->
+                if isNull output then
+                    output <- Text.StringBuilder ()
+                    append output head
+
+                output.Append (' ') |> ignore
+                append output declaration
+
+        override _.ToString() =
+            if isNull output then
+                match first with
+                | ValueNone -> ""
+                | ValueSome declaration -> render declaration
+            else
+                output.ToString ()
+
     /// <summary>Serializes declarations in source order, preserving duplicate property fallbacks.</summary>
     let renderMany declarations =
-        declarations
-        |> List.map render
-        |> String.concat " "
+        match declarations with
+        | [] -> ""
+        | [ declaration ] -> render declaration
+        | _ ->
+            declarations
+            |> List.map render
+            |> String.concat " "
 
 /// <summary>A named CSS variable restricted to values of the same grammar marker.</summary>
 #if !FABLE_COMPILER

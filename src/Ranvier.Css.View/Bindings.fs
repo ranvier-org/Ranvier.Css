@@ -88,13 +88,15 @@ module CssView =
                          |> String.concat " ")
                 )
             TemplateParts.readAttribute "style" (fun instance ->
-                Some (
-                    Declaration.renderMany (
-                        (styles
-                         |> List.collect (Style.variableDeclarations instance))
-                        @ read instance
-                    )
-                ))
+                let writer = Declaration.Writer ()
+
+                for style in styles do
+                    Style.appendVariables writer instance style
+
+                for declaration in read instance do
+                    writer.Append declaration
+
+                Some (writer.ToString ()))
         |]
 
     /// <summary>Class and tracked style parts for one component style, for an element constructor's parts.</summary>

@@ -212,6 +212,46 @@ module Style =
         else
             declaration
 
+    let private dynamicRule selector name important variable =
+        let declaration = Declaration.create name ("var(" + variable + ")")
+
+        Rule.style
+            (Selector.unsafeFromText selector)
+            [
+                if important then
+                    Declaration.important declaration
+                else
+                    declaration
+            ]
+
+    let private identityText nodes =
+        let mutable slot = 0
+        let mutable gate = 0
+
+        let rec collect (rules: ResizeArray<Rule>) (selector: string) nodes =
+            for node in nodes do
+                match node with
+                | Declarations values when not values.IsEmpty ->
+                    rules.Add (Rule.style (Selector.unsafeFromText selector) (List.map encodeStaticDeclaration values))
+                | Declarations _
+                | BindVariable _ -> ()
+                | Dynamic (name, important, _, _) ->
+                    slot <- slot + 1
+                    rules.Add (dynamicRule selector name important ("--r-slot-" + string slot))
+                | Nest (suffix, children) -> collect rules (selector + suffix) children
+                | Condition (name, prelude, children) ->
+                    let nested = ResizeArray<Rule>()
+                    collect nested selector children
+                    rules.Add (Rule.group name prelude (List.ofSeq nested))
+                | ReactiveCondition (_, children) ->
+                    let gated = selector.Insert (1, ":where(.r-gate-" + string gate + ")")
+                    gate <- gate + 1
+                    collect rules gated children
+
+        let rules = ResizeArray<Rule>()
+        collect rules "&" nodes
+        Stylesheet.render rules
+
     /// <summary>Lowers ordered static rules, conditional class gates and dynamic slots without evaluating instance readers.</summary>
     /// <remarks>Each slot whose rule applies to the element carrying its variable is registered ahead of the rules as a non-inherited
     /// custom property with universal syntax, so a change to its value restyles that element alone. A slot under a descendant, sibling
@@ -222,11 +262,20 @@ module Style =
         let registrations = ResizeArray<string>()
         let mutable slot = 0
 
-        let rec lower encodeDeclarations (root: string) (selector: string) variableName gateName parent nodes =
+        let className = "r-" + Identity.hash (identityText nodes)
+        let root = "." + className
+
+        let variableName n =
+            "--" + className + "-" + string n
+
+        let gateName n =
+            className + "-g" + string n
+
+        let rec lower (selector: string) parent nodes =
             [
                 for node in nodes do
                     match node with
-                    | Declarations values when not values.IsEmpty -> yield Rule.style (Selector.unsafeFromText selector) (encodeDeclarations values)
+                    | Declarations values when not values.IsEmpty -> yield Rule.style (Selector.unsafeFromText selector) values
                     | Declarations _ -> ()
                     | Dynamic (name, important, keywords, read) ->
                         slot <- slot + 1
@@ -258,42 +307,18 @@ module Style =
                                 assign declaration
                         )
 
-                        let declaration = Declaration.create name ("var(" + variable + ")")
-
-                        yield
-                            Rule.style
-                                (Selector.unsafeFromText selector)
-                                [
-                                    if important then
-                                        Declaration.important declaration
-                                    else
-                                        declaration
-                                ]
+                        yield dynamicRule selector name important variable
                     | BindVariable (name, read) -> readers.Add (parent, read)
-                    | Nest (suffix, children) -> yield! lower encodeDeclarations root (selector + suffix) variableName gateName parent children
-                    | Condition (name, prelude, children) ->
-                        yield Rule.group name prelude (lower encodeDeclarations root selector variableName gateName parent children)
+                    | Nest (suffix, children) -> yield! lower (selector + suffix) parent children
+                    | Condition (name, prelude, children) -> yield Rule.group name prelude (lower selector parent children)
                     | ReactiveCondition (read, children) ->
                         let index = conditions.Count
                         conditions.Add (parent, read)
                         let gated = selector.Insert (root.Length, ":where(." + gateName index + ")")
-                        yield! lower encodeDeclarations root gated variableName gateName (Some index) children
+                        yield! lower gated (Some index) children
             ]
 
-        let template =
-            lower (List.map encodeStaticDeclaration) "&" "&" (fun n -> "--r-slot-" + string n) (fun n -> "r-gate-" + string n) None nodes
-
-        let className = "r-" + Identity.hash (Stylesheet.render template)
-        readers.Clear ()
-        conditions.Clear ()
-        registrations.Clear ()
-        slot <- 0
-
-        let gateName n =
-            className + "-g" + string n
-
-        let rules =
-            lower id ("." + className) ("." + className) (fun n -> "--" + className + "-" + string n) gateName None nodes
+        let rules = lower root None nodes
 
         let registered =
             [
@@ -326,8 +351,9 @@ module Style =
             let parent, read = style.Conditions[index]
 
             let enabled =
-                parent
-                |> Option.forall (fun parent -> active[parent])
+                match parent with
+                | None -> true
+                | Some index -> active[index]
 
             active[index] <- enabled && read instance
 
@@ -341,10 +367,16 @@ module Style =
     let classNames instance (style: Styled<'instance>) =
         let active = activeConditions instance style
 
-        style.Definition.ClassName
-        :: (style.GateClasses
-            |> List.indexed
-            |> List.choose (fun (index, name) -> if active[index] then Some name else None))
+        [
+            yield style.Definition.ClassName
+            let mutable index = 0
+
+            for name in style.GateClasses do
+                if active[index] then
+                    yield name
+
+                index <- index + 1
+        ]
 
     /// <summary>Evaluates active variable readers for an instance in declaration order.</summary>
     let variableDeclarations instance (style: Styled<'instance>) =
@@ -360,10 +392,23 @@ module Style =
             else
                 None)
 
+    let internal appendVariables (writer: Declaration.Writer) instance (style: Styled<'instance>) =
+        if style.Conditions.Length = 0 then
+            for _, read in style.Variables do
+                writer.Append (read instance)
+        else
+            let active = activeConditions instance style
+
+            for parent, read in style.Variables do
+                match parent with
+                | Some index when not active[index] -> ()
+                | _ -> writer.Append (read instance)
+
     /// <summary>Renders current per-instance custom properties for a style attribute.</summary>
     let renderVariables instance style =
-        variableDeclarations instance style
-        |> Declaration.renderMany
+        let writer = Declaration.Writer ()
+        appendVariables writer instance style
+        writer.ToString ()
 
 /// <summary>A declaration-list computation expression preserving yield and loop order.</summary>
 type DeclarationBuilder() =

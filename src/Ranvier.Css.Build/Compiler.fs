@@ -68,7 +68,7 @@ module Compiler =
         && name <> "."
         && name <> ".."
 
-    let private moduleRules (input: CssModule) =
+    let private collectRules (input: CssModule) =
         let adjacent (styles: StyleDefinition list) =
             let mutable previous = None
 
@@ -149,7 +149,7 @@ module Compiler =
 
         List.ofSeq errors
 
-    let private signature (input: CssModule) =
+    let private signature moduleRules (input: CssModule) =
         (input.Dependencies
          |> List.map _.Name
          |> String.concat "\n")
@@ -200,7 +200,35 @@ module Compiler =
     /// <summary>Compiles the transitive dependency graph; cycles, unsafe filenames and conflicting resource names return diagnostics.</summary>
     let compile (options: Options) (roots: CssModule list) : Result<Compilation, string list> =
         let errors = ResizeArray<string>()
-        let visited = Dictionary<string, string>(StringComparer.Ordinal)
+        let mutable rules: Dictionary<CssModule, Rule list> = null
+        let mutable stamps: Dictionary<CssModule, string> = null
+
+        let moduleRules input =
+            if input.Styles.IsEmpty then
+                input.Rules
+            else
+                if isNull rules then
+                    rules <- Dictionary (HashIdentity.Reference)
+
+                match rules.TryGetValue input with
+                | true, cached -> cached
+                | _ ->
+                    let cached = collectRules input
+                    rules.Add (input, cached)
+                    cached
+
+        let stamp input =
+            if isNull stamps then
+                stamps <- Dictionary (HashIdentity.Reference)
+
+            match stamps.TryGetValue input with
+            | true, cached -> cached
+            | _ ->
+                let cached = signature moduleRules input
+                stamps.Add (input, cached)
+                cached
+
+        let visited = Dictionary<string, CssModule>(StringComparer.Ordinal)
         let active = HashSet<string>(StringComparer.Ordinal)
         let ordered = ResizeArray<CssModule>()
 
@@ -213,10 +241,12 @@ module Compiler =
                     + String.concat " -> " (trail @ [ input.Name ])
                 )
             else
-                let stamp = signature input
-
                 match visited.TryGetValue input.Name with
-                | true, old when old <> stamp -> errors.Add ("Conflicting CSS module identity: " + input.Name)
+                | true, old when
+                    not (obj.ReferenceEquals (old, input))
+                    && stamp old <> stamp input
+                    ->
+                    errors.Add ("Conflicting CSS module identity: " + input.Name)
                 | true, _ ->
                     active.Add input.Name |> ignore
 
@@ -231,18 +261,11 @@ module Compiler =
                         visit (trail @ [ input.Name ]) dependency
 
                     active.Remove input.Name |> ignore
-                    visited[input.Name] <- stamp
+                    visited[input.Name] <- input
                     ordered.Add input
 
         for root in roots do
             visit [] root
-
-        let environments =
-            ordered
-            |> Seq.filter (fun input -> not (List.isEmpty (moduleRules input)))
-            |> Seq.map (fun input -> moduleRules input |> List.filter isNamespace)
-            |> Seq.distinct
-            |> Seq.toList
 
         let opaque =
             ordered
@@ -257,7 +280,16 @@ module Compiler =
 
         match options.Mode with
         | OutputMode.SingleFile _ ->
-            if environments.Length > 1 then
+            let environments =
+                ordered
+                |> Seq.map moduleRules
+                |> Seq.filter (List.isEmpty >> not)
+                |> Seq.map (List.filter isNamespace)
+                |> Seq.distinct
+                |> Seq.truncate 2
+                |> Seq.length
+
+            if environments > 1 then
                 errors.Add "Different namespace environments cannot share a lifted stylesheet; use per-module output."
 
             ordered
@@ -322,7 +354,10 @@ module Compiler =
                             |> List.map (fun style -> style.ClassName, style.ClassName))
                         |> Map.ofList
 
-                    let rules = inputs |> List.collect moduleRules
+                    let rules =
+                        match inputs with
+                        | [ input ] -> moduleRules input
+                        | _ -> inputs |> List.collect moduleRules
 
                     let preamble, body =
                         if cssModules then
@@ -339,7 +374,10 @@ module Compiler =
                         else
                             [], rules
 
-                    let css = Stylesheet.render (if cssModules then cssModuleRules body else body)
+                    let css =
+                        if body.IsEmpty then ""
+                        elif cssModules then Stylesheet.render (cssModuleRules body)
+                        else Stylesheet.render body
 
                     let exports =
                         if cssModules && not classes.IsEmpty then
@@ -357,7 +395,10 @@ module Compiler =
                         else
                             ""
 
-                    let content = Stylesheet.render preamble + exports + css
+                    let content =
+                        match preamble with
+                        | [] -> exports + css
+                        | _ -> Stylesheet.render preamble + exports + css
 
                     let extension = if cssModules then ".module.css" else ".css"
                     let stem = fileName.Substring (0, fileName.Length - extension.Length)
