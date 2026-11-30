@@ -376,20 +376,6 @@ module GrammarRuntime =
 
         visit Set.empty nodeId
 
-    let private join (separators: string array) (parts: string array) =
-        let mutable text = ""
-
-        for i in 0 .. parts.Length - 1 do
-            if parts[i] <> "" then
-                let separator = if i < separators.Length then separators[i] else " "
-
-                text <-
-                    text
-                    + (if text = "" then "" else separator)
-                    + parts[i]
-
-        text
-
 #if !FABLE_COMPILER
     [<System.Diagnostics.DebuggerDisplay("{ToString(),nq}")>]
 #endif
@@ -657,52 +643,56 @@ module GrammarRuntime =
                 | None when optional || nullable table child -> ""
                 | None -> invalidArg "values" "A nonnullable CSS grammar component is required.")
 
-        let comma index =
-            let child = lookup table node.Children[index]
-            child.Kind = 1 && child.Text = ","
+        let sequence commas =
+            arity node.Children.Length
+            let mutable output: Text.StringBuilder = null
+            let mutable first = ""
+            let mutable pendingComma = ""
 
-        // Serializes commas canonically: no separator before a comma and one space after it.
-        let joinCommas (parts: string array) =
-            let separators =
-                parts
-                |> Array.mapi (fun index _ ->
-                    let previous =
-                        seq { index - 1 .. -1 .. 0 }
-                        |> Seq.tryFind (fun earlier -> parts[earlier] <> "")
+            for i in 0 .. node.Children.Length - 1 do
+                let childId = node.Children[i]
+                let child = lookup table childId
+                let literal = child.Kind = 1
 
-                    if comma index then
-                        ""
-                    elif previous |> Option.exists comma then
-                        " "
-                    elif index < node.Separators.Length then
-                        node.Separators[index]
+                let text =
+                    match values[i] with
+                    | Some value when value.NodeId = childId -> (ranged child value).Text
+                    | Some value when
+                        literal
+                        && value.NodeId = -1
+                        && value.Text = child.Text
+                        ->
+                        child.Text
+                    | Some value -> (admit table childId value).Text
+                    | None when nullable table childId -> ""
+                    | None -> invalidArg "values" "A nonnullable CSS grammar component is required."
+
+                if text <> "" then
+                    let isComma = commas && literal && child.Text = ","
+
+                    if isComma then
+                        if first <> "" && pendingComma = "" then
+                            pendingComma <- text
+                    elif first = "" then
+                        first <- text
                     else
-                        " ")
+                        let separator =
+                            if pendingComma = "," then ", "
+                            elif pendingComma <> "" then pendingComma + " "
+                            elif i < node.Separators.Length then node.Separators[i]
+                            else " "
 
-            join separators parts
+                        pendingComma <- ""
 
-        let omitCommas (parts: string array) =
-
-            let content index =
-                parts[index] <> "" && not (comma index)
-
-            let kept = Array.copy parts
-            let mutable previousComma = false
-
-            for index in 0 .. kept.Length - 1 do
-                if kept[index] <> "" then
-                    if comma index then
-                        let before = Seq.exists content (seq { 0 .. index - 1 })
-                        let after = Seq.exists content (seq { index + 1 .. kept.Length - 1 })
-
-                        if not before || not after || previousComma then
-                            kept[index] <- ""
+                        if isNull output && i = node.Children.Length - 1 then
+                            first <- first + separator + text
                         else
-                            previousComma <- true
-                    else
-                        previousComma <- false
+                            if isNull output then
+                                output <- Text.StringBuilder (first)
 
-            kept
+                            output.Append(separator).Append(text) |> ignore
+
+            if isNull output then first else output.ToString ()
 
         match node.Kind with
         | 1 ->
@@ -715,8 +705,8 @@ module GrammarRuntime =
             arity 1
             let value = item nodeId values[0]
             value |> ranged node
-        | 4 -> make (joinCommas (omitCommas (parts false))) None
-        | 5 -> make (join node.Separators (parts false)) None
+        | 4 -> make (sequence true) None
+        | 5 -> make (sequence false) None
         | 6 ->
             let components =
                 parts true

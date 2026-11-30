@@ -11,6 +11,7 @@
     <WarnOn>$(WarnOn);3390</WarnOn>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Ranvier.Css.View" />
     <Compile Include="NativeDisplay.fs" />
     <Compile Include="Values.fs" />
     <Compile Include="GrammarRuntime.fs" />
