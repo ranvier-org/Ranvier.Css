@@ -60,6 +60,27 @@ let tests =
     testList
         "Applied styles"
         [
+            testCase "authored slot tokens and dynamic colors are recorded in either order"
+            <| fun () ->
+                for reverse in [ false; true ] do
+                    let scope = Style.declarations [ declaration (Guid.NewGuid().ToString "N") ]
+
+                    let literal =
+                        Style.create [ scope; Style.declarations [ Declaration.create "color" "var(--r-slot-1)" ] ]
+
+                    let dynamicStyle =
+                        Style.create [ scope; Style.dynamic "color" (fun () -> Declaration.create "color" "red") ]
+
+                    let ordered =
+                        if reverse then
+                            [ literal; dynamicStyle ]
+                        else
+                            [ dynamicStyle; literal ]
+
+                    let start = AppliedStyles.count ()
+                    ordered |> List.iter apply
+                    Expect.equal (appliedSince start ordered) (ordered |> List.map _.Definition) "Both definitions survive class deduplication"
+
             testCase "a style applied through CssView.parts is in the log once"
             <| fun _ ->
                 let style = fresh ()

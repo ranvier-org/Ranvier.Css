@@ -71,6 +71,9 @@ let private gatedApplication onGateRead onValueRead =
 
 /// <summary>A reader on the element carrying its variable and a reader on a <c>.inner</c> descendant.</summary>
 let private scopedStyle () : Styled<Signal<float>> =
+    let color =
+        Style.dynamic "color" (fun (current: Signal<float>) -> Declaration.create "color" (if current.Value < 100. then "red" else "blue"))
+
     Style.create
         [
             Style.dynamic "width" (fun (current: Signal<float>) -> Css.width (Css.px current.Value))
@@ -79,6 +82,8 @@ let private scopedStyle () : Styled<Signal<float>> =
                 [
                     Style.dynamic "width" (fun (current: Signal<float>) -> Css.width (Css.px (current.Value / 2.)))
                 ]
+            Style.nest " " [ Style.nest ".child" [ color ] ]
+            Style.nest " .joined" [ color ]
         ]
 
 /// <summary>Static stylesheet fixture loaded before mounting; dynamic readers are not evaluated.</summary>
@@ -96,6 +101,9 @@ let cssText () =
 
 /// <summary>Executes a real DOM mount, reactive update, and disposal under both template commit modes.</summary>
 let run () =
+    Ranvier.Css.Tests.RuntimeBoundaryCases.exponents ()
+    Ranvier.Css.Tests.RuntimeBoundaryCases.declarations ()
+
     let calculatedWidth =
         Css.width (CssValue.LengthPercentage.calc (Css.percent 100. - Css.rem 2.))
         |> Declaration.render
@@ -290,7 +298,13 @@ let run () =
                     scopedWidth <- Api.createSignal 80.0
                     scopedWidth)
                 (fun t ->
-                    t.element (HtmlTag "div") (CssView.apply t.Attrs scoped) [| t.element (HtmlTag "div") [| t.Attrs.className "inner" |] [||] |])
+                    t.element
+                        (HtmlTag "div")
+                        (CssView.apply t.Attrs scoped)
+                        [|
+                            t.element (HtmlTag "div") [| t.Attrs.className "inner child" |] [||]
+                            t.element (HtmlTag "div") [| t.Attrs.className "joined" |] [||]
+                        |])
 
         let scopedMount =
             Mounting.mountWith mode graph None (fun errors -> failwithf "%A" errors) scopedHost None (fun context ->
@@ -299,6 +313,13 @@ let run () =
         scopedMount.Flush ()
         let outer = find scopedHost ("." + scoped.Definition.ClassName)
         let inner = find scopedHost ".inner"
+        let joined = find scopedHost ".joined"
+
+        let checkColors expected =
+            for element in [ inner; joined ] do
+                if computedColor element <> expected then
+                    failwithf "Expected descendant color %s, got %s" expected (computedColor element)
+
         let own = "--" + scoped.Definition.ClassName + "-1"
         let inherited = "--" + scoped.Definition.ClassName + "-2"
 
@@ -308,6 +329,8 @@ let run () =
                 || computedWidth inner <> "40px"
             then
                 failwith "Native CSS did not resolve the element and descendant reader widths."
+
+            checkColors "rgb(255, 0, 0)"
 
             if computedVariable inner own <> "" then
                 failwith "A descendant inherited a reader property registered for its own element."
@@ -324,6 +347,9 @@ let run () =
                 || computedWidth inner <> "60px")
         then
             failwith "Native CSS did not resolve the updated element and descendant reader widths."
+
+        if browserEngine () then
+            checkColors "rgb(0, 0, 255)"
 
         scopedMount.Dispose ()
         remove scopedHost

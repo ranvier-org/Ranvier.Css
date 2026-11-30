@@ -24,6 +24,58 @@ let tests =
     testList
         "CSS build assets"
         [
+            testCase "authored slot tokens extract alongside generated slots"
+            <| fun () ->
+                let literal =
+                    Style.create [ Style.declarations [ Declaration.create "color" "var(--r-slot-1)" ] ]
+
+                let generated =
+                    Style.create [ Style.dynamic "color" (fun () -> Declaration.create "color" "red") ]
+
+                let input =
+                    { create "both" [] [] with
+                        Styles = [ literal.Definition; generated.Definition ]
+                    }
+
+                let asset = (compile OutputMode.PerModule [ input ]).Assets.Head
+                Expect.equal asset.Classes.Count 2 "Separate manifest entries"
+
+                for style in input.Styles do
+                    Expect.stringContains asset.Content (Stylesheet.render style.Rules) "Each rule survives extraction"
+
+            testCase "CSS Modules escape exports and only preserve recognized keyframe selectors"
+            <| fun () ->
+                let frame = Rule.style (Selector.element "from") []
+                let names = [ "KEYFRAMES"; "-WEBKIT-Keyframes"; "-moz-keyframes"; "-o-keyframes" ]
+
+                let groups =
+                    [
+                        for name in names @ [ "-foo-notkeyframes" ] -> Rule.group name "spin" [ frame ]
+                    ]
+
+                let style =
+                    {
+                        ClassName = "a.b"
+                        Rules = [ Rule.style (Selector.unsafeFromText @".a\.b") [] ]
+                    }
+
+                let input =
+                    { create "escaped" [] groups with
+                        Styles = [ style ]
+                    }
+
+                let asset = (compile OutputMode.CssModules [ input ]).Assets.Head
+                Expect.equal asset.Classes["a.b"] "a.b" "Raw manifest key"
+                Expect.stringContains asset.Content @".a\.b { composes: a\.b from global; }" "Both CSS identifiers are escaped"
+
+                for name in names do
+                    Expect.stringContains
+                        asset.Content
+                        (Stylesheet.render [ Rule.group name "spin" [ frame ] ])
+                        "Frame selectors retain their spelling"
+
+                Expect.stringContains asset.Content ":global(from)" "The unrelated group scopes its selector"
+
             testCase "opaque imported rules preserve source but cannot be silently rewritten or lifted"
             <| fun _ ->
                 let css = ".a { color:red; &:hover { color:blue; } color:green; }"

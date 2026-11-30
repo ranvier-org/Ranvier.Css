@@ -295,6 +295,26 @@ let tests =
     testList
         "CSS grammar runtime"
         [
+            testCase "flattening rejects structural cycles and expands shared paths independently"
+            <| fun () ->
+                let table =
+                    Table.create
+                        [|
+                            node 0 4 [| 1 |]
+                            node 1 7 [| 0 |]
+                            node 2 4 [| 2 |]
+                            node 3 4 [| 4; 5 |]
+                            node 4 4 [| 6 |]
+                            node 5 8 [| 6 |]
+                            node 6 0 [||]
+                        |]
+
+                for id in [ 0; 1; 2 ] do
+                    Expect.isNone (tryParameters table id) "Unsupported cyclic plan"
+                    Expect.throwsT<ArgumentException> (fun () -> assemble table id [||] |> ignore) "Assembly rejects the same plan"
+
+                Expect.equal (tryParameters table 3) (Some [| Required (6, ""); Required (6, "") |]) "Both arms of the diamond consume a value"
+
             testCase "ranged choices try later branches and retain range diagnostics"
             <| fun _ ->
                 let table = Table.create (fixture ())

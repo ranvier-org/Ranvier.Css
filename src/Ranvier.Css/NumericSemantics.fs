@@ -366,29 +366,48 @@ module NumericSemantics =
         Map.tryFind key numericType.Exponents
         |> Option.defaultValue 0
 
-    let private applyHint hint numericType =
-        let powers =
-            if hint = NumericDimension.Percent then
-                numericType.Exponents
-            else
-                numericType.Exponents
-                |> Map.add
-                    hint
-                    (power hint numericType
-                     + power NumericDimension.Percent numericType)
-                |> Map.remove NumericDimension.Percent
+    let private inBounds exponent =
+        exponent >= int64 System.Int32.MinValue
+        && exponent <= int64 System.Int32.MaxValue
 
-        normalize
-            {
-                Exponents = powers
+    let private overflow =
+        NumericError.InvalidArguments ("exponent", "Dimension exponent exceeds the Int32 range.")
+
+    let private applyHint hint numericType =
+        let hinted =
+            { numericType with
                 PercentHint = Some hint
             }
+
+        if hint = NumericDimension.Percent then
+            Ok (normalize hinted)
+        else
+            let exponent =
+                int64 (power hint numericType)
+                + int64 (power NumericDimension.Percent numericType)
+
+            if inBounds exponent then
+                Ok (
+                    normalize
+                        { hinted with
+                            Exponents =
+                                hinted.Exponents
+                                |> Map.add hint (int exponent)
+                                |> Map.remove NumericDimension.Percent
+                        }
+                )
+            else
+                Error overflow
 
     let private alignHints left right =
         match left.PercentHint, right.PercentHint with
         | Some a, Some b when a <> b -> Error (NumericError.IncompatibleHints (a, b))
-        | Some hint, None -> Ok (normalize left, applyHint hint right)
-        | None, Some hint -> Ok (applyHint hint left, normalize right)
+        | Some hint, None ->
+            applyHint hint right
+            |> Result.map (fun b -> normalize left, b)
+        | None, Some hint ->
+            applyHint hint left
+            |> Result.map (fun a -> a, normalize right)
         | _ -> Ok (normalize left, normalize right)
 
     /// <summary>Adds CSS numeric types, returning an error for incompatible powers or percentage hints.</summary>
@@ -406,51 +425,55 @@ module NumericSemantics =
                 dimensions
                 |> List.filter ((<>) NumericDimension.Percent)
                 |> List.tryPick (fun hint ->
-                    let hintedA, hintedB = applyHint hint a, applyHint hint b
-
-                    if hintedA.Exponents = hintedB.Exponents then
-                        Some hintedA
-                    else
-                        None)
+                    match applyHint hint a, applyHint hint b with
+                    | Ok hintedA, Ok hintedB when hintedA.Exponents = hintedB.Exponents -> Some hintedA
+                    | _ -> None)
                 |> function
                     | Some result -> Ok result
                     | None -> Error (NumericError.IncompatibleTypes (a, b))
             else
                 Error (NumericError.IncompatibleTypes (a, b)))
 
+    let private combine operation left right =
+        alignHints left right
+        |> Result.bind (fun (a, b) ->
+            b.Exponents
+            |> Map.fold
+                (fun state key exponent ->
+                    state
+                    |> Result.bind (fun powers ->
+                        let result = operation (int64 (power key a)) (int64 exponent)
+
+                        if inBounds result then
+                            Ok (Map.add key (int result) powers)
+                        else
+                            Error overflow))
+                (Ok a.Exponents)
+            |> Result.map (fun powers -> normalize { a with Exponents = powers }))
+
     /// <summary>Multiplies exponent maps, preserving compound powers and rejecting conflicting percentage hints.</summary>
     let multiply left right =
-        alignHints left right
-        |> Result.map (fun (a, b) ->
-            let powers =
-                b.Exponents
-                |> Map.fold
-                    (fun result key exponent ->
-                        Map.add
-                            key
-                            (exponent
-                             + (Map.tryFind key result |> Option.defaultValue 0))
-                            result)
-                    a.Exponents
-
-            normalize
-                {
-                    Exponents = powers
-                    PercentHint = a.PercentHint
-                })
+        combine (+) left right
 
     /// <summary>Negates every exponent while retaining the percentage hint.</summary>
+    /// <exception cref="T:System.InvalidOperationException">An exponent is <c>Int32.MinValue</c>.</exception>
     let invert numericType =
         normalize
             { numericType with
                 Exponents =
                     numericType.Exponents
-                    |> Map.map (fun _ exponent -> -exponent)
+                    |> Map.map (fun _ exponent ->
+                        let inverse = -(int64 exponent)
+
+                        if inBounds inverse then
+                            int inverse
+                        else
+                            invalidOp "Inverted dimension exponent exceeds the Int32 range.")
             }
 
-    /// <summary>Divides CSS numeric types by multiplying the numerator by the inverted denominator.</summary>
+    /// <summary>Divides CSS numeric types by subtracting the denominator exponents.</summary>
     let divide numerator denominator =
-        multiply numerator (invert denominator)
+        combine (-) numerator denominator
 
     let private hintAllowed context numericType =
         match numericType.PercentHint with
