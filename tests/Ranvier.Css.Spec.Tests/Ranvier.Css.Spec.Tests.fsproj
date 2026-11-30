@@ -14,6 +14,7 @@
     <ProjectReference Include="../../src/Ranvier.Css/Ranvier.Css.fsproj" />
     <ProjectReference Include="../../src/Ranvier.Css.Build/Ranvier.Css.Build.fsproj" />
     <ProjectReference Include="../../src/Ranvier.Css.View/Ranvier.Css.View.fsproj" />
+    <Compile Include="../RuntimeBoundaryCases.fs" />
     <Compile Include="ResolutionTests.fs" />
     <Compile Include="NumericSemanticsTests.fs" />
     <Compile Include="CalculationTests.fs" />

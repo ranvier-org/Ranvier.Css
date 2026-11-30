@@ -8,6 +8,17 @@ let tests =
     testList
         "CSS compiler runtime"
         [
+            testCase "numeric exponents agree with exact integer arithmetic" Ranvier.Css.Tests.RuntimeBoundaryCases.exponents
+            testCase "custom properties and CSS whitespace round-trip" Ranvier.Css.Tests.RuntimeBoundaryCases.declarations
+
+            testCase "split and joined descendant suffixes inherit the same slot"
+            <| fun () ->
+                let color = Style.dynamic "color" (Declaration.create "color")
+                let split = Style.create [ Style.nest " " [ Style.nest ".child" [ color ] ] ]
+                let joined = Style.create [ Style.nest " .child" [ color ] ]
+                Expect.equal split.Definition joined.Definition "Both encodings lower to the same rules and registrations"
+                Expect.equal split.Definition.Rules.Length 1 "The descendant variable inherits by default"
+
             testCase "numeric token metadata is retained through grammar copies"
             <| fun _ ->
                 let literal: Value<unit> = Generated.number 12.5 "px"
@@ -265,6 +276,7 @@ let tests =
                         "\n"
                         "-\n"
                         "--\n"
+                        "--x\n"
                         "a\r"
                         "a\r\n"
                         "a\n\n"
@@ -281,12 +293,12 @@ let tests =
                 Expect.throwsT<System.ArgumentNullException> (fun () -> Declaration.create "color" null |> ignore) "Null value text is rejected."
             testCase "a property name may end in one line feed on .NET"
             <| fun _ ->
-                for name in [ "x\n"; "-x\n"; "--x\n" ] do
+                for name in [ "x\n"; "-x\n" ] do
                     Expect.equal (Declaration.create name "v" |> Declaration.name) name "The pattern's end anchor matches before a final line feed."
             testCase "every short name is accepted exactly when the property-name pattern matches it"
             <| fun _ ->
                 let pattern =
-                    System.Text.RegularExpressions.Regex @"^--[A-Za-z0-9_-]+$|^-?[A-Za-z_][A-Za-z0-9_-]*$"
+                    System.Text.RegularExpressions.Regex @"^--[\p{L}\p{Nd}_-]+\z|^-?[A-Za-z_][A-Za-z0-9_-]*$"
 
                 let alphabet = [ "-"; "_"; "a"; "Z"; "0"; " "; "\n"; "é"; "." ]
 

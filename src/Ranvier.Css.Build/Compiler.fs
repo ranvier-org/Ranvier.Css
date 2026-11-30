@@ -64,7 +64,7 @@ type Compilation =
 module Compiler =
     let private validName (name: string) =
         not (String.IsNullOrWhiteSpace name)
-        && Regex.IsMatch (name, @"^[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
+        && Regex.IsMatch (name, @"^[A-Za-z0-9_-][A-Za-z0-9_.-]*\z")
         && name <> "."
         && name <> ".."
 
@@ -160,6 +160,27 @@ module Compiler =
         + "\n---\n"
         + Stylesheet.render (moduleRules input)
 
+    let private exportIdentifier (name: string) =
+        name
+        |> Seq.mapi (fun index c ->
+            if
+                c >= '0'
+                && c <= '9'
+                && (index = 0 || (index = 1 && name[0] = '-'))
+            then
+                "\\" + (int c).ToString("x") + " "
+            elif c = '.' || (name = "-") then
+                "\\" + string c
+            else
+                string c)
+        |> String.concat ""
+
+    let private keyframes (name: string) =
+        [ "keyframes"; "-webkit-keyframes"; "-moz-keyframes"; "-o-keyframes" ]
+        |> List.exists (fun candidate ->
+            name.Equals (candidate, StringComparison.OrdinalIgnoreCase)
+            && name |> Seq.forall Char.IsAscii)
+
     let private cssModuleRules rules =
         let rec rewrite frames =
             function
@@ -171,8 +192,7 @@ module Compiler =
                         Selector.unsafeFromText (":global(" + Selector.render selector + ")")
 
                 StyleRule (selector, declarations, List.map (rewrite frames) children)
-            | GroupRule (name, prelude, children) ->
-                GroupRule (name, prelude, List.map (rewrite (name.EndsWith ("keyframes", StringComparison.Ordinal))) children)
+            | GroupRule (name, prelude, children) -> GroupRule (name, prelude, List.map (rewrite (keyframes name)) children)
             | other -> other
 
         rules |> List.map (rewrite false)
@@ -328,9 +348,9 @@ module Compiler =
                                |> Map.toList
                                |> List.map (fun (key, value) ->
                                    "."
-                                   + key
+                                   + exportIdentifier key
                                    + " { composes: "
-                                   + value
+                                   + exportIdentifier value
                                    + " from global; }")
                                |> String.concat " ")
                             + "\n"

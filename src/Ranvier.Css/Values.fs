@@ -177,6 +177,15 @@ module Generated =
 
         value ("\"" + escaped + "\"")
 
+    let private identifierCharacter c =
+        Char.IsLetterOrDigit c || c = '_' || c = '-'
+
+    let internal isDashedIdentifier (name: string) =
+        not (isNull name)
+        && name.Length > 2
+        && name.StartsWith ("--", StringComparison.Ordinal)
+        && Seq.forall identifierCharacter name
+
     /// <summary>Validates an unescaped identifier subset, with optional dashed and custom-identifier constraints.</summary>
     let identifier dashed custom (input: string) : Value<'tag> =
         if String.IsNullOrEmpty input then
@@ -195,10 +204,7 @@ module Generated =
                 || input[0] = '_'
                 || input[0] = '-'
             )
-            || not (
-                input
-                |> Seq.forall (fun c -> Char.IsLetterOrDigit c || c = '_' || c = '-')
-            )
+            || not (input |> Seq.forall identifierCharacter)
         then
             invalidArg "input" "Expected an unescaped CSS identifier."
 
@@ -427,19 +433,14 @@ module Declaration =
         || c = '_'
         || c = '-'
 
-    /// <summary>Recognizes ASCII identifiers and custom properties; the property-name pattern decides every other name.</summary>
     let private plainName (name: string) =
-        let start =
-            if name.Length > 2 && name[0] = '-' && name[1] = '-' then 2
-            elif name.Length > 0 && name[0] = '-' then 1
-            else 0
+        let start = if name.Length > 0 && name[0] = '-' then 1 else 0
 
         let mutable valid =
             start < name.Length
-            && (start = 2
-                || nameCharacter name[start]
-                   && name[start] <> '-'
-                   && (name[start] < '0' || name[start] > '9'))
+            && nameCharacter name[start]
+            && name[start] <> '-'
+            && (name[start] < '0' || name[start] > '9')
 
         let mutable index = start
 
@@ -450,14 +451,17 @@ module Declaration =
         valid
 
     /// <summary>Creates a declaration from serialized tokens; value grammar validation belongs to generated factories.</summary>
-    let create name text =
-        if
-            String.IsNullOrWhiteSpace name
-            || not (
+    let create (name: string) text =
+        let valid =
+            if String.IsNullOrWhiteSpace name then
+                false
+            elif name.StartsWith ("--", StringComparison.Ordinal) then
+                Generated.isDashedIdentifier name
+            else
                 plainName name
-                || Regex.IsMatch (name, @"^--[A-Za-z0-9_-]+$|^-?[A-Za-z_][A-Za-z0-9_-]*$")
-            )
-        then
+                || Regex.IsMatch (name, @"^-?[A-Za-z_][A-Za-z0-9_-]*$")
+
+        if not valid then
             invalidArg "name" "Expected a CSS property name."
 
         if isNull text then
@@ -491,7 +495,7 @@ module Declaration =
                             matched.Groups[2].Value)
                 )
 
-        List.contains (decoded.Trim().ToLowerInvariant()) keywords
+        List.contains (decoded.Trim([| ' '; '\t'; '\r'; '\n'; '\f' |]).ToLowerInvariant()) keywords
 
     /// <summary>Recognizes the current CSS-wide keywords, including comments and identifier escapes.</summary>
     let isCssWide declaration =
@@ -546,7 +550,9 @@ type CustomProperty<'syntax> =
 module CustomProperty =
     /// <summary>Creates a variable with a nonempty unescaped dashed identifier.</summary>
     let create name : CustomProperty<'syntax> =
-        Generated.identifier true false name |> ignore
+        if not (Generated.isDashedIdentifier name) then
+            invalidArg "input" "Expected a dashed identifier."
+
         CustomProperty name
 
     /// <summary>Returns the dashed variable name.</summary>

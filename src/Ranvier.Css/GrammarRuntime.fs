@@ -83,7 +83,13 @@ module GrammarRuntime =
         | Table of nodes: Map<int, Node> * byId: Node array
 
 #if !FABLE_COMPILER
-        member private this.Printed = let (Table (nodes, _)) = this in TablePrinted.Table nodes
+        member private this.Printed =
+            if System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported then
+                let (Table (nodes, _)) = this
+                box (TablePrinted.Table nodes)
+            else
+                box (this.ToString ())
+
 
         member internal this.NativeDisplay(context: NativeDisplay.Context, depth: int, precedence: int) =
             let (Table (nodes, _)) = this
@@ -886,7 +892,7 @@ module GrammarRuntime =
         | Fixed of int * Template array
         | Many of int * Template
 
-    let rec private plan table id =
+    let rec private plan table active id =
         let node = lookup table id
 
         let all (templates: Template option array) =
@@ -894,6 +900,12 @@ module GrammarRuntime =
                 Some (Array.map Option.get templates)
             else
                 None
+
+        let expand child =
+            if Set.contains child active || child = id then
+                None
+            else
+                plan table (Set.add id active) child
 
         match node.Kind with
         | 1 -> Some (Literal node.Text)
@@ -912,11 +924,11 @@ module GrammarRuntime =
         | 9
         | 10 ->
             node.Children
-            |> Array.map (plan table)
+            |> Array.map expand
             |> all
             |> Option.map (fun children -> Build (id, children))
         | 7 ->
-            plan table node.Children[0]
+            expand node.Children[0]
             |> Option.bind (fun child ->
                 // Counts values a template consumes and whether it already contains optional groups or lists.
                 let rec count template =
@@ -1019,7 +1031,7 @@ module GrammarRuntime =
     /// <summary>Returns the flattened public parameters of a production, or <c>None</c> when its grammar needs structural constructors.</summary>
     /// <remarks>Optional groups must contain one value and repetitions may not nest lists or optional groups.</remarks>
     let tryParameters table nodeId =
-        plan table nodeId
+        plan table Set.empty nodeId
         |> Option.map (leaves >> publicOrder >> List.toArray)
 
     /// <summary>Constructs a production from flattened arguments in <see cref="tryParameters" /> order.</summary>
@@ -1029,7 +1041,7 @@ module GrammarRuntime =
             nullArg "arguments"
 
         let template =
-            plan table nodeId
+            plan table Set.empty nodeId
             |> Option.defaultWith (fun () -> invalidArg "nodeId" "This CSS production cannot be constructed from flattened arguments.")
 
         let rec evaluate template (cursor: int ref) (arguments: Argument array) =

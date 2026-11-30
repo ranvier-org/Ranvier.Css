@@ -134,8 +134,13 @@ module Style =
     /// <summary>Indicates whether a selector suffix matches the same element as the selector it extends.</summary>
     /// <remarks>Pseudo-classes, attribute selectors and compound classes keep the element. A top-level combinator, selector list, nesting selector or pseudo-element selects another box.</remarks>
     let private keepsSubject (suffix: string) =
-        let text = suffix.TrimEnd ()
-        let mutable keeps = true
+        let text = suffix.TrimEnd ([| ' '; '\t'; '\r'; '\n'; '\f' |])
+
+        let mutable keeps =
+            text.Length = 0
+            || ".#:[".IndexOf(text[0]) >= 0
+            || text.StartsWith ("/*", StringComparison.Ordinal)
+
         let mutable depth = 0
         let mutable quote = '\000'
         let mutable escaped = false
@@ -166,6 +171,7 @@ module Style =
                 depth <- depth + 1
             elif character = ')' || character = ']' then
                 depth <- depth - 1
+                keeps <- depth >= 0
             elif depth = 0 then
                 if "&,>+~| \t\n\r\f".IndexOf character >= 0 then
                     keeps <- false
@@ -187,6 +193,24 @@ module Style =
             index <- index + 1
 
         keeps
+        && depth = 0
+        && quote = '\000'
+        && not escaped
+        && not comment
+
+    let private encodeStaticDeclaration declaration =
+        let value = Declaration.value declaration
+
+        if value.Contains "--r-slot-" then
+            let encoded =
+                Declaration.create (Declaration.name declaration) (value.Replace ("--r-slot-", "--r-slot-s"))
+
+            if Declaration.isImportant declaration then
+                Declaration.important encoded
+            else
+                encoded
+        else
+            declaration
 
     /// <summary>Lowers ordered static rules, conditional class gates and dynamic slots without evaluating instance readers.</summary>
     /// <remarks>Each slot whose rule applies to the element carrying its variable is registered ahead of the rules as a non-inherited
@@ -198,18 +222,18 @@ module Style =
         let registrations = ResizeArray<string>()
         let mutable slot = 0
 
-        let rec lower (root: string) (selector: string) subject variableName gateName parent nodes =
+        let rec lower encodeDeclarations (root: string) (selector: string) variableName gateName parent nodes =
             [
                 for node in nodes do
                     match node with
-                    | Declarations values when not values.IsEmpty -> yield Rule.style (Selector.unsafeFromText selector) values
+                    | Declarations values when not values.IsEmpty -> yield Rule.style (Selector.unsafeFromText selector) (encodeDeclarations values)
                     | Declarations _ -> ()
                     | Dynamic (name, important, keywords, read) ->
                         slot <- slot + 1
                         let variable = variableName slot
                         let assign = Declaration.assignTo variable
 
-                        if subject then
+                        if keepsSubject (selector.Substring root.Length) then
                             registrations.Add variable
 
                         readers.Add (
@@ -246,19 +270,18 @@ module Style =
                                         declaration
                                 ]
                     | BindVariable (name, read) -> readers.Add (parent, read)
-                    | Nest (suffix, children) ->
-                        yield! lower root (selector + suffix) (subject && keepsSubject suffix) variableName gateName parent children
+                    | Nest (suffix, children) -> yield! lower encodeDeclarations root (selector + suffix) variableName gateName parent children
                     | Condition (name, prelude, children) ->
-                        yield Rule.group name prelude (lower root selector subject variableName gateName parent children)
+                        yield Rule.group name prelude (lower encodeDeclarations root selector variableName gateName parent children)
                     | ReactiveCondition (read, children) ->
                         let index = conditions.Count
                         conditions.Add (parent, read)
                         let gated = selector.Insert (root.Length, ":where(." + gateName index + ")")
-                        yield! lower root gated subject variableName gateName (Some index) children
+                        yield! lower encodeDeclarations root gated variableName gateName (Some index) children
             ]
 
         let template =
-            lower "&" "&" true (fun n -> "--r-slot-" + string n) (fun n -> "r-gate-" + string n) None nodes
+            lower (List.map encodeStaticDeclaration) "&" "&" (fun n -> "--r-slot-" + string n) (fun n -> "r-gate-" + string n) None nodes
 
         let className = "r-" + Identity.hash (Stylesheet.render template)
         readers.Clear ()
@@ -270,7 +293,7 @@ module Style =
             className + "-g" + string n
 
         let rules =
-            lower ("." + className) ("." + className) true (fun n -> "--" + className + "-" + string n) gateName None nodes
+            lower id ("." + className) ("." + className) (fun n -> "--" + className + "-" + string n) gateName None nodes
 
         let registered =
             [
