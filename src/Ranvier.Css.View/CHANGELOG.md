@@ -1,5 +1,5 @@
 ---
-last_commit_released: b2bc272d07bb190e4c69d5670283cbef5afd678d
+last_commit_released: 097073e120650f76dcecd527de170fe80410529c
 include:
   - ../../Directory.Build.props
 depends_on:
@@ -11,6 +11,22 @@ updaters:
 ---
 
 # Changelog
+
+## 0.4.0 - 2026-11-30
+
+### 🐞 Bug Fixes
+
+* *(deps)* Upgrade Ranvier.View to 0.8.0 (#49) ([097073e](https://github.com/ranvier-org/Ranvier.Css/commit/097073e120650f76dcecd527de170fe80410529c))
+
+### ⚡ Performance Improvements
+
+* *(css)* Direct StringBuilder writer, canonical numeric fast path, linear grammar emission, streamed View variables, and Dom 0.1.2 (#48) ([5b142c4](https://github.com/ranvier-org/Ranvier.Css/commit/5b142c409fb10798ed10b0dd5691d535dd35de2d))
+
+### 🔗 Dependencies
+
+* `src/Ranvier.Css` updated to 0.4.0
+
+<strong><small>[View changes on Github](https://github.com/ranvier-org/Ranvier.Css/compare/b2bc272d07bb190e4c69d5670283cbef5afd678d..097073e120650f76dcecd527de170fe80410529c)</small></strong>
 
 ## 0.3.2 - 2026-11-25
 

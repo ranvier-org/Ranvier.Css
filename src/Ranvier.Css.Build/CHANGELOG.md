@@ -1,5 +1,5 @@
 ---
-last_commit_released: b2bc272d07bb190e4c69d5670283cbef5afd678d
+last_commit_released: 097073e120650f76dcecd527de170fe80410529c
 depends_on:
   - ../Ranvier.Css/
 updaters:
@@ -9,6 +9,22 @@ updaters:
 ---
 
 # Changelog
+
+## 0.3.0 - 2026-11-30
+
+### 🐞 Bug Fixes
+
+* *(css)* Preserve split-suffix dynamic inheritance, disambiguate slot hashes, and guard NumericSemantics/Compiler edge cases (#46) ([895aed9](https://github.com/ranvier-org/Ranvier.Css/commit/895aed9460f85c86a3af7cc50277c3de085106a0))
+
+### ⚡ Performance Improvements
+
+* *(css)* Direct StringBuilder writer, canonical numeric fast path, linear grammar emission, streamed View variables, and Dom 0.1.2 (#48) ([5b142c4](https://github.com/ranvier-org/Ranvier.Css/commit/5b142c409fb10798ed10b0dd5691d535dd35de2d))
+
+### 🔗 Dependencies
+
+* `src/Ranvier.Css` updated to 0.4.0
+
+<strong><small>[View changes on Github](https://github.com/ranvier-org/Ranvier.Css/compare/b2bc272d07bb190e4c69d5670283cbef5afd678d..097073e120650f76dcecd527de170fe80410529c)</small></strong>
 
 ## 0.2.1 - 2026-11-25
 
