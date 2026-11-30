@@ -1,5 +1,5 @@
 ---
-last_commit_released: b2bc272d07bb190e4c69d5670283cbef5afd678d
+last_commit_released: 097073e120650f76dcecd527de170fe80410529c
 depends_on:
   - ../../src/Ranvier.Css/
   - ../../src/Ranvier.Css.Build/
@@ -10,6 +10,15 @@ updaters:
 ---
 
 # Changelog
+
+## 0.1.4 - 2026-11-30
+
+### 🔗 Dependencies
+
+* `src/Ranvier.Css` updated to 0.4.0
+* `src/Ranvier.Css.Build` updated to 0.3.0
+
+<strong><small>[View changes on Github](https://github.com/ranvier-org/Ranvier.Css/compare/b2bc272d07bb190e4c69d5670283cbef5afd678d..097073e120650f76dcecd527de170fe80410529c)</small></strong>
 
 ## 0.1.3 - 2026-11-25
 
