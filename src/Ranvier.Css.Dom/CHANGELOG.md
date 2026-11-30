@@ -1,5 +1,5 @@
 ---
-last_commit_released: 097073e120650f76dcecd527de170fe80410529c
+last_commit_released: 33c1f4c93a21fa065955b384adea2a1f6c6c3683
 include:
   - ../Fable.Ranvier.Css.Dom/
   - ../../Directory.Build.props
@@ -17,6 +17,14 @@ updaters:
 # Changelog
 
 This changelog is generated from conventional commits by [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
+
+## 0.3.1 - 2026-11-30
+
+### 🐞 Bug Fixes
+
+* *(deps)* Upgrade Ranvier.View to 0.9.0 (#51) ([33c1f4c](https://github.com/ranvier-org/Ranvier.Css/commit/33c1f4c93a21fa065955b384adea2a1f6c6c3683))
+
+<strong><small>[View changes on Github](https://github.com/ranvier-org/Ranvier.Css/compare/097073e120650f76dcecd527de170fe80410529c..33c1f4c93a21fa065955b384adea2a1f6c6c3683)</small></strong>
 
 ## 0.3.0 - 2026-11-30
 
