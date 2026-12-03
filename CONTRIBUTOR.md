@@ -29,13 +29,13 @@ every commit that reaches the release branch must follow the convention too.
 
 ## Before opening a pull request
 
-Use `dotnet fsi build.fsx -- dev setup --with-browser` to restore the pinned
-tools/npm dependencies and install Chromium. Run `dotnet fsi build.fsx -- ci`
+Use `./build.sh dev setup --with-browser` to restore the pinned
+tools/npm dependencies and install Chromium. Run `./build.sh ci`
 for the complete local equivalent of the GitHub CI gates. Individual checks use
 `test --group dotnet`, `bindings`, `assets` or `browser`; bare `test` runs all four.
 
 For changes spanning this repository and Ranvier.View, use
-`dotnet fsi build.fsx -- dev local [--ranvier-root <path>]`. This clones a missing
+`./build.sh dev local [--ranvier-root <path>]`. This clones a missing
 sibling checkout and enables project references using ignored `Local.Build.props`.
 Existing checkouts are preserved. `dev packages` returns to pinned package references.
 Open both repositories in your IDE when editing them together; commit and submit
@@ -48,9 +48,9 @@ through `test --group bindings`.
 
 Install the .NET SDK selected by `global.json` (the build CLI requires .NET 10 or
 later). When targeting .NET 8 or 9, install that runtime too so the tests can run.
-Restore the pinned local tools with `dotnet fsi build.fsx -- tools`.
+Restore the pinned local tools with `./build.sh tools`.
 
-Run `dotnet fsi build.fsx -- test`.
+Run `./build.sh test`.
 Use the build CLI's `format` command to apply Fantomas formatting, then
 `format --dry-format` to check it. CI checks formatting without rewriting files.
 Run the build CLI's `compile` command to check JavaScript compilation with fickl.

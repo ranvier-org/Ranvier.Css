@@ -22,3 +22,5 @@ playwright-report/
 test-results/
 /artifacts/
 /.config/.tool-restore/
+
+.artifacts/

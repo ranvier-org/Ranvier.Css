@@ -198,4 +198,9 @@ module Cli =
 module private Program =
     [<EntryPoint>]
     let main args =
-        Cli.run args
+        match args with
+        | [||] -> Cli.run args
+        | _ when args[0] = "constructor-coverage" ->
+            ConstructorCoverage.run args[1..]
+            0
+        | _ -> Cli.run args

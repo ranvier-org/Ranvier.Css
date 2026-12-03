@@ -43,7 +43,7 @@ jobs:
           key: nuget-${{ runner.os }}-${{ matrix.group }}-${{ hashFiles('**/*.fsproj', '**/Directory.Build.*', 'nuget.config', '.config/dotnet-tools.json') }}
           restore-keys: nuget-${{ runner.os }}-${{ matrix.group }}-
       - name: Run the same CSS checks as local development
-        run: dotnet fsi build.fsx -- test --group ${{ matrix.group }}
+        run: ./build.sh test --group ${{ matrix.group }}
       - name: Upload CSS diagnostics
         if: failure()
         uses: actions/upload-artifact@v7
@@ -69,7 +69,7 @@ jobs:
         with:
           node-version: '22'
       - name: Build and pack CSS libraries with Fable sources
-        run: dotnet fsi build.fsx -- pack
+        run: ./build.sh pack
       - uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
@@ -86,8 +86,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet fsi build.fsx -- tools
-      - run: dotnet fsi build.fsx -- format --dry-format --quick
+      - run: ./build.sh tools
+      - run: ./build.sh format --dry-format --quick
 
   result:
     name: CI result

@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Build/Build.fsproj" />
   <Folder Name="/.environment/">
     <File Path=".editorconfig" />
     <File Path=".gitignore" />
@@ -12,7 +13,8 @@
     <File Path="package.json" />
   </Folder>
   <Folder Name="/Build/">
-    <File Path="build.fsx" />
+    <File Path="build.sh" />
+    <File Path="build.cmd" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Ranvier.Css/Ranvier.Css.fsproj" />
@@ -32,6 +34,7 @@
     <Project Path="benchmarks/Ranvier.Css.Benchmarks/Ranvier.Css.Benchmarks.fsproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/XmlDocAudit/XmlDocAudit.fsproj" />
     <Project Path="tools/Ranvier.Css.Generate/Ranvier.Css.Generate.fsproj" />
     <Project Path="tools/Ranvier.Css.Compile/Ranvier.Css.Compile.fsproj" />
   </Folder>

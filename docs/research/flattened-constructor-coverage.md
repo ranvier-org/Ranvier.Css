@@ -1,7 +1,7 @@
 # Flattened constructor coverage beyond `<color>`
 
 Status: investigation, 2026-11-07. Data: checked-in `Css.manifest.json` (`@webref/css` 8.7.8).
-Reproduce with `dotnet fsi tools/Ranvier.Css.Generate/constructor-coverage.fsx -- [types|detail <names>|primitives]`
+Reproduce with `./build.sh constructor-coverage [types|detail <names>|primitives]`
 after a Release build of `src/Ranvier.Css`.
 
 Update: the planner is now `CompactFunctionGeneration`, parameterised by `FunctionFamily` (type, owner

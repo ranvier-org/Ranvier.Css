@@ -34,6 +34,7 @@
     <Compile Include="RuntimeGeneration.fs" />
     <Compile Include="Snapshot.fs" />
     <Compile Include="Pipeline.fs" />
+    <Compile Include="ConstructorCoverage.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
   <ItemGroup>

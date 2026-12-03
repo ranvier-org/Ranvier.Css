@@ -42,8 +42,8 @@ Extraction fails with a source position when a class it would put on an element 
 Install .NET 10, the .NET 8 runtime, and Node.js 22 or later. All workflows run through Partas.Build:
 
 ```powershell
-rtk dotnet fsi build.fsx -- dev setup --with-browser
-rtk dotnet fsi build.fsx -- ci
+rtk ./build.sh dev setup --with-browser
+rtk ./build.sh ci
 ```
 
 `ci` restores dependencies, checks formatting, builds libraries and tools in dependency order, runs every CSS check, packs the libraries and the extractor tool, and checks the packages by installing them into scratch folders. It uploads nothing.
@@ -51,10 +51,10 @@ rtk dotnet fsi build.fsx -- ci
 For individual CI shards:
 
 ```powershell
-rtk dotnet fsi build.fsx -- test --group dotnet
-rtk dotnet fsi build.fsx -- test --group bindings
-rtk dotnet fsi build.fsx -- test --group assets
-rtk dotnet fsi build.fsx -- test --group browser
+rtk ./build.sh test --group dotnet
+rtk ./build.sh test --group bindings
+rtk ./build.sh test --group assets
+rtk ./build.sh test --group browser
 ```
 
 The groups cover specification/runtime/view and extraction tests; generated source freshness and compiler rejections; asset modes, utility extraction, documentation samples and importer round trips; and Fable/jsdom/Chromium behavior. Bare `test` runs all groups. `--quick` skips dependency/browser installation after setup.
@@ -64,8 +64,8 @@ Other commands are `build`, `compile` (browser checks), `format`, `format --dry-
 ## Working across repositories
 
 ```powershell
-rtk dotnet fsi build.fsx -- dev local
-rtk dotnet fsi build.fsx -- test --group dotnet
+rtk ./build.sh dev local
+rtk ./build.sh test --group dotnet
 ```
 
 `dev local` uses `../Ranvier.View` ([ranvier-org/Ranvier.View](https://github.com/ranvier-org/Ranvier.View)), cloning it only if the directory is missing, and writes ignored `Local.Build.props`. Supply `--ranvier-root <path>` for another location. Existing checkouts are never reset or updated implicitly.
