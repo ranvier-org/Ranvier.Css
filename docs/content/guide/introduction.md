@@ -40,8 +40,8 @@ install .NET 10, the .NET 8 runtime and Node.js 22 or later. Run the same
 Partas.Build workflows locally and in CI:
 
 ```bash frame="terminal"
-dotnet fsi build.fsx -- dev setup --with-browser
-dotnet fsi build.fsx -- ci
+./build.sh dev setup --with-browser
+./build.sh ci
 ```
 
 Use `dev local` to work against a sibling Ranvier checkout and `dev packages`
@@ -52,7 +52,7 @@ for the full workflow and release requirements.
 :::tip
 Editing the site? Serve it with live reload from the repository root:
 
-`dotnet fsi build.fsx -- docs --watch`
+`./build.sh docs --watch`
 
 The page reloads as you type.
 :::

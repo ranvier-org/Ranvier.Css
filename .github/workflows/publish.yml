@@ -48,4 +48,4 @@ jobs:
       - name: Publish packages validated by CI
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push 'bin/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+        run: ./build.sh publish-artifacts

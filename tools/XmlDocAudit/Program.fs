@@ -1,0 +1,41 @@
+module AuditProgram
+
+[<EntryPoint>]
+let main argv =
+    let args = List.ofArray argv
+
+    let rec split flags against paths =
+        function
+        | "--against" :: original :: rest -> split flags (Some original) paths rest
+        | a :: rest when a.StartsWith "--" -> split (a :: flags) against paths rest
+        | p :: rest -> split flags against (p :: paths) rest
+        | [] -> flags, against, List.rev paths
+
+    let flags, against, paths = split [] None [] args
+
+    let has flag =
+        List.contains flag flags
+
+    if has "--docs" then
+        XmlDocAudit.sourcesUnder (has "--include-generated") paths
+        |> List.iter (XmlDocAudit.docListing >> printfn "%s")
+    else
+        let changes =
+            match against, paths with
+            | Some original, [ edited ] -> XmlDocAudit.codeChanges original edited
+            | Some _, _ -> failwith "--against takes exactly one edited file"
+            | None, _ -> []
+
+        let findings =
+            changes
+            @ XmlDocAudit.auditWith (has "--compiler") (has "--include-generated") paths
+
+        printfn "%s" (XmlDocAudit.report findings)
+
+        if against.IsSome && changes.IsEmpty then
+            printfn "comment-only: no code lines differ from %s" against.Value
+
+        if has "--check" && not findings.IsEmpty then
+            exit 1
+
+    0

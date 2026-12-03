@@ -123,11 +123,11 @@ MSBuild is invoked only to resolve actual compiler arguments with compiler execu
 ## Verification
 
 ```bash
-dotnet fsi build.fsx -- test --group dotnet
+./build.sh test --group dotnet
 ```
 
 ```bash
-dotnet fsi build.fsx -- pack
+./build.sh pack
 ```
 
 `test --group dotnet` runs the extraction suite. `pack` packs the tool, installs it from `bin` into a scratch tool path and extracts with the installed command, once against the repository example and once against a project that takes Ranvier.Css from packages (`tools/check-tool-package.mjs`).
