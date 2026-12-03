@@ -15,7 +15,7 @@ let commands =
                 let folder = Path.GetFullPath (directory, ctx.WorkDir)
 
                 let files =
-                    Directory.GetFiles (folder, "*.nupkg", SearchOption.AllDirectories)
+                    Directory.GetFiles (folder, "*.nupkg", SearchOption.TopDirectoryOnly)
                     |> Array.map (fun f -> Path.GetRelativePath (folder, f))
                     |> Array.sort
                     |> List.ofArray
@@ -23,9 +23,7 @@ let commands =
                 if files.IsEmpty then
                     failwith ("No package artifacts in " + folder)
 
-                let expected = files
-
-                for file in expected do
+                for file in files do
                     if dry then
                         ctx.WriteLine file
                     else
