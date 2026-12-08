@@ -3,7 +3,7 @@
 
     <PropertyGroup>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
-        <RepositoryUrl>https://github.com/ranvier-org/Ranvier.Css</RepositoryUrl>
+        <RepositoryUrl>https://github.com/ranvier-org/Ranvier.Css.NET</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <Authors>shayanhabibi</Authors>
@@ -14,7 +14,7 @@
         <RanvierTrace Condition="'$(RanvierTrace)' == '' and '$(Configuration)' == 'Debug'">true</RanvierTrace>
         <RanvierPackageSuffix Condition="'$(RanvierTrace)' == 'true'">.Traced</RanvierPackageSuffix>
         <PackageIcon>ranvier-icon.png</PackageIcon>
-        <PackageProjectUrl>https://ranvier-org.github.io/Ranvier.Css/</PackageProjectUrl>
+        <PackageProjectUrl>https://ranvier-org.github.io/Ranvier.Css.NET/</PackageProjectUrl>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <IncludeSymbols>false</IncludeSymbols>
     </PropertyGroup>

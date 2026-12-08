@@ -13,5 +13,5 @@ Start with [installation and setup](guide/introduction.md), then explore:
 - [Composable utilities and responsive styles](view/css-utilities.md).
 - [Static extraction and CSS source imports](view/css-build.md).
 
-The [repository](https://github.com/ranvier-org/Ranvier.Css) contains the
+The [repository](https://github.com/ranvier-org/Ranvier.Css.NET) contains the
 generator, compiler, importer, runnable examples and complete test workflows.

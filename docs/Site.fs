@@ -17,9 +17,9 @@ let theme =
     |> Theme.navbarEnd
         [ // NavbarDynamicWidget Search.trigger
             NavbarDynamicWidget (Versions.switcher (Versions.versions versions Versions.defaults))
-            NavbarIcon ("GitHub", "https://github.com/ranvier-org/Ranvier.Css", Icons.github)
+            NavbarIcon ("GitHub", "https://github.com/ranvier-org/Ranvier.Css.NET", Icons.github)
         ]
-    |> Theme.editUrl "https://github.com/ranvier-org/Ranvier.Css/edit/main/docs"
+    |> Theme.editUrl "https://github.com/ranvier-org/Ranvier.Css.NET/edit/main/docs"
     |> Theme.footer (Html.p [ Html.text "Built with Nacara" ])
 
 let site =

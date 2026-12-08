@@ -281,7 +281,7 @@ module Stages =
 
             stage "clone if missing" {
                 when' (not (Directory.Exists root))
-                cmd $"git clone https://github.com/ranvier-org/Ranvier.View.git {root}"
+                cmd $"git clone https://github.com/ranvier-org/Ranvier.View.NET.git {root}"
             }
 
             proc {
