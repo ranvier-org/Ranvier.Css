@@ -35,7 +35,7 @@ Continue with [typed CSS](../view/css.md),
 
 ## Contributing
 
-Clone [ranvier-org/Ranvier.Css](https://github.com/ranvier-org/Ranvier.Css) and
+Clone [ranvier-org/Ranvier.Css.NET](https://github.com/ranvier-org/Ranvier.Css.NET) and
 install .NET 10, the .NET 8 runtime and Node.js 22 or later. Run the same
 Partas.Build workflows locally and in CI:
 
@@ -46,7 +46,7 @@ Partas.Build workflows locally and in CI:
 
 Use `dev local` to work against a sibling Ranvier checkout and `dev packages`
 to return to pinned NuGet dependencies. See
-[CONTRIBUTOR.md](https://github.com/ranvier-org/Ranvier.Css/blob/main/CONTRIBUTOR.md)
+[CONTRIBUTOR.md](https://github.com/ranvier-org/Ranvier.Css.NET/blob/main/CONTRIBUTOR.md)
 for the full workflow and release requirements.
 
 :::tip

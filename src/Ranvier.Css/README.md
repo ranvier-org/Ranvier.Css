@@ -4,7 +4,7 @@
 
 Install `Ranvier.Css` and `Ranvier.Css.View` from NuGet, or reference their projects from a checkout. The `Ranvier.Css` package brings the runtime (`Ranvier.Css.Core`) and the generated bindings (`Ranvier.Css.Bindings`); depend on `Ranvier.Css.Core` alone only when the bindings are not needed. The stable view adapter requires `Ranvier.View` `0.1.49` or later, which provides the `Ranvier.View.Dsl` element constructors. The runtime, bindings and view adapter include Fable sources. `Ranvier.Css.Build` is .NET-only. Applications compile their normal F# references; the specification generator is a library-maintenance tool, not an application build prerequisite.
 
-Read the [typed CSS guide](https://ranvier-org.github.io/Ranvier.Css/view/css/), [composite utility examples](https://ranvier-org.github.io/Ranvier.Css/view/css-utilities/) and [asset extraction guide](https://ranvier-org.github.io/Ranvier.Css/view/css-build/).
+Read the [typed CSS guide](https://ranvier-org.github.io/Ranvier.Css.NET/view/css/), [composite utility examples](https://ranvier-org.github.io/Ranvier.Css.NET/view/css-utilities/) and [asset extraction guide](https://ranvier-org.github.io/Ranvier.Css.NET/view/css-build/).
 
 ## Component styles
 

@@ -2,7 +2,7 @@
 
 Typed CSS values, specification-generated bindings, static CSS extraction and reactive Ranvier.View integration.
 
-[Repository](https://github.com/ranvier-org/Ranvier.Css) · [Documentation](https://ranvier-org.github.io/Ranvier.Css/)
+[Repository](https://github.com/ranvier-org/Ranvier.Css.NET) · [Documentation](https://ranvier-org.github.io/Ranvier.Css.NET/)
 
 The CSS projects, tools and checks were copied from Ranvier. Published Ranvier.View dependencies are pinned so this repository builds independently. A sibling checkout is supported for coordinated development.
 
@@ -68,7 +68,7 @@ rtk ./build.sh dev local
 rtk ./build.sh test --group dotnet
 ```
 
-`dev local` uses `../Ranvier.View` ([ranvier-org/Ranvier.View](https://github.com/ranvier-org/Ranvier.View)), cloning it only if the directory is missing, and writes ignored `Local.Build.props`. Supply `--ranvier-root <path>` for another location. Existing checkouts are never reset or updated implicitly.
+`dev local` uses `../Ranvier.View` ([ranvier-org/Ranvier.View.NET](https://github.com/ranvier-org/Ranvier.View.NET)), cloning it only if the directory is missing, and writes ignored `Local.Build.props`. Supply `--ranvier-root <path>` for another location. Existing checkouts are never reset or updated implicitly.
 
 `dev packages` switches back to pinned NuGet dependencies. For one-off builds without a local configuration file, use `dotnet build -p:UseLocalRanvier=true -p:RanvierRoot=<path>`. Use `Local.Build.props.example` if configuring an IDE manually.
 

@@ -41,7 +41,7 @@ dotnet add package Ranvier.Css.View
 `Ranvier.Css` brings the portable runtime (`Ranvier.Css.Core`) and the generated bindings
 (`Ranvier.Css.Bindings`). `Ranvier.Css.Build` is the separate .NET
 asset compiler library. The view adapter also depends on the view packages; retain the
-[Xantham package source](https://ranvier-org.github.io/Ranvier.View/) required by those packages.
+[Xantham package source](https://ranvier-org.github.io/Ranvier.View.NET/) required by those packages.
 
 The stylesheet is emitted at build time by the `Ranvier.Css.Compile` .NET tool:
 
